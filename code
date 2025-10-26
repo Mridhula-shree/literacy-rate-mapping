@@ -1,0 +1,67 @@
+# Install required libraries if not already installed
+# pip install geopandas pandas matplotlib folium
+
+import geopandas as gpd
+import pandas as pd
+import matplotlib.pyplot as plt
+import folium
+
+# -----------------------------
+# Step 1: Load the shapefile
+# -----------------------------
+map_df = gpd.read_file("india_states.shp")  # Path to your shapefile
+print(map_df.head())
+
+# -----------------------------
+# Step 2: Load literacy data
+# -----------------------------
+data = pd.read_csv("literacy_data.csv")  # Path to your CSV
+print(data.head())
+
+# -----------------------------
+# Step 3: Merge shapefile with literacy data
+# -----------------------------
+merged = map_df.merge(data, left_on="STATE_NAME", right_on="State")
+print(merged.head())
+
+# -----------------------------
+# Step 4: Static Choropleth Map using matplotlib
+# -----------------------------
+fig, ax = plt.subplots(1, 1, figsize=(12, 8))
+merged.plot(column='Literacy_Rate', 
+            ax=ax, 
+            legend=True, 
+            cmap='YlGnBu', 
+            edgecolor='black')
+plt.title("Literacy Rates by State in India", fontsize=15)
+plt.axis('off')
+plt.show()
+
+# -----------------------------
+# Step 5: Interactive Map using Folium
+# -----------------------------
+# Convert to GeoJSON
+merged_json = merged.to_json()
+
+# Create folium map centered in India
+m = folium.Map(location=[22.0, 79.0], zoom_start=5)
+
+# Add choropleth
+folium.Choropleth(
+    geo_data=merged_json,
+    name="choropleth",
+    data=data,
+    columns=["State", "Literacy_Rate"],
+    key_on="feature.properties.State",
+    fill_color="YlGnBu",
+    fill_opacity=0.7,
+    line_opacity=0.2,
+    legend_name="Literacy Rate (%)"
+).add_to(m)
+
+# Add layer control
+folium.LayerControl().add_to(m)
+
+# Save interactive map
+m.save("literacy_map.html")
+print("Interactive map saved as literacy_map.html")
